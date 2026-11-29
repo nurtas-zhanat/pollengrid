@@ -1,0 +1,28 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/* Тёмная стилизация всплывающих подсказок Leaflet под наш дашборд */
+.leaflet-tooltip.pollen-tooltip {
+  background-color: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(51, 65, 85, 0.9);
+  color: #f8fafc;
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.75rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
+}
+
+.leaflet-tooltip-top.pollen-tooltip::before {
+  border-top-color: rgba(15, 23, 42, 0.95);
+}
+
+/* Плавное движение пунктира вдоль главного замкнутого коридора */
+@keyframes corridor-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.backbone-animated {
+  animation: corridor-flow 1.2s linear infinite;
+}
