@@ -2,7 +2,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
-ZoneCategory = Literal["existing", "candidate"]
+ZoneCategory = Literal["existing", "candidate", "custom"]
 
 ZoneType = Literal[
     "botanical_garden",
@@ -14,6 +14,8 @@ ZoneType = Literal[
     "campus_garden",
     "pocket_park",
 ]
+
+StressScenario = Literal["normal", "heatwave", "mowing"]
 
 
 class NectarProfile(BaseModel):
@@ -27,7 +29,7 @@ class NectarProfile(BaseModel):
 
 
 class Zone(BaseModel):
-    """Существующая зелёная зона или точка-кандидат для озеленения в Алматы."""
+    """Существующая зелёная зона, кандидат или пользовательский био-хаб в Алматы."""
     id: str
     name: str
     district: str
@@ -50,6 +52,16 @@ class Zone(BaseModel):
     plants: list[str]
     recommendation: str
     nectar: NectarProfile
+
+
+class CustomZoneInput(BaseModel):
+    """Точка озеленения, добавленная пользователем кликом на карте."""
+    id: str
+    name: str
+    lat: float
+    lng: float
+    zone_type: Literal["pocket_park", "green_roof", "roadside_meadow"] = "pocket_park"
+    area_ha: float = Field(default=0.8, ge=0.1, le=10.0)
 
 
 class PollinatorGroup(BaseModel):
@@ -82,18 +94,42 @@ class CorridorEdge(BaseModel):
     status: Literal["strong", "weak"]
 
 
+class HexCell(BaseModel):
+    """Ячейка гексагональной сетки пригодности среды (HSI) и теплового стресса."""
+    id: str
+    center_lat: float
+    center_lng: float
+    vertices: list[tuple[float, float]]
+    hsi_score: float = Field(..., ge=0.0, le=100.0, description="Индекс пригодности среды 0–100")
+    surface_temp_c: float = Field(..., description="Расчётная летняя температура поверхности, °C")
+    status: Literal["critical", "moderate", "optimal"]
+
+
+class ActionPlanSummary(BaseModel):
+    """Расчётные показатели муниципального паспорта озеленения для экспорта."""
+    new_area_ha: float
+    seed_mix_kg: float
+    shrub_saplings_count: int
+    bee_hotels_count: int
+    annual_mowing_savings_mln_kzt: float
+    avg_cooling_effect_c: float
+
+
 class AnalyzeRequest(BaseModel):
     pollinator_id: str
     active_candidate_ids: list[str] = Field(default_factory=list)
+    custom_zones: list[CustomZoneInput] = Field(default_factory=list)
+    stress_scenario: StressScenario = "normal"
     source_park_id: str = "botanical_garden"
     target_park_id: str = "central_park"
 
 
 class AnalyzeResponse(BaseModel):
     corridor_connected: bool
-    backbone_path: list[str] = Field(
+    backbone_path: list[str] = Field(default_factory=list)
+    bottleneck_zone_ids: list[str] = Field(
         default_factory=list,
-        description="Список ID узлов оптимального сквозного маршрута Юг -> Север",
+        description="Критические транзитные узлы (высокая центральность по посредничеству)",
     )
     connectivity_score: float = Field(..., ge=0.0, le=100.0)
     isolated_zones_count: int
@@ -101,11 +137,16 @@ class AnalyzeResponse(BaseModel):
     edges: list[CorridorEdge]
     monthly_nectar: NectarProfile
     deficit_months: list[str]
+    hex_grid: list[HexCell] = Field(default_factory=list)
+    custom_zones_resolved: list[Zone] = Field(default_factory=list)
+    action_plan: ActionPlanSummary
 
 
 class OptimizeRequest(BaseModel):
     pollinator_id: str
     max_budget_mln_kzt: float = Field(..., ge=0.0)
+    custom_zones: list[CustomZoneInput] = Field(default_factory=list)
+    stress_scenario: StressScenario = "normal"
     source_park_id: str = "botanical_garden"
     target_park_id: str = "central_park"
 
