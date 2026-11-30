@@ -1,7 +1,9 @@
 import type {
   AnalyzeResponse,
   CityDataset,
+  CustomZoneInput,
   OptimizeResponse,
+  StressScenario,
 } from "../types/pollen";
 
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
@@ -25,6 +27,8 @@ export function fetchDataset(): Promise<CityDataset> {
 export function analyzeNetwork(
   pollinatorId: string,
   activeCandidateIds: string[],
+  customZones: CustomZoneInput[] = [],
+  stressScenario: StressScenario = "normal",
   sourceParkId = "botanical_garden",
   targetParkId = "central_park"
 ): Promise<AnalyzeResponse> {
@@ -33,6 +37,8 @@ export function analyzeNetwork(
     body: JSON.stringify({
       pollinator_id: pollinatorId,
       active_candidate_ids: activeCandidateIds,
+      custom_zones: customZones,
+      stress_scenario: stressScenario,
       source_park_id: sourceParkId,
       target_park_id: targetParkId,
     }),
@@ -42,6 +48,8 @@ export function analyzeNetwork(
 export function optimizeNetwork(
   pollinatorId: string,
   maxBudgetMlnKzt: number,
+  customZones: CustomZoneInput[] = [],
+  stressScenario: StressScenario = "normal",
   sourceParkId = "botanical_garden",
   targetParkId = "central_park"
 ): Promise<OptimizeResponse> {
@@ -50,6 +58,8 @@ export function optimizeNetwork(
     body: JSON.stringify({
       pollinator_id: pollinatorId,
       max_budget_mln_kzt: maxBudgetMlnKzt,
+      custom_zones: customZones,
+      stress_scenario: stressScenario,
       source_park_id: sourceParkId,
       target_park_id: targetParkId,
     }),
